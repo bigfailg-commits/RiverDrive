@@ -1,51 +1,62 @@
 # Riviera Drive — Italia
 
-An original, browser-based 3D coastal driving game. It takes inspiration from the scenery and atmosphere of the Italian Riviera, with a procedurally-built landscape and original in-game geometry.
+An original browser-based 3D driving game set on a procedurally generated Italian-coast-inspired route. Built with Three.js, Vite, and native JavaScript modules.
 
-## Play online
+## Project structure
 
-1. Open this repository's **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. The included workflow will validate the game and deploy it whenever a commit is pushed to `main`.
+- index.html — minimal Vite entry point
+- package.json — dependencies and development scripts
+- vite.config.js — Vite build settings and GitHub Pages base path
+- public/ — static files such as future map, sound, and image assets
+- src/main.js — application bootstrap
+- src/core/ — game lifecycle, renderer, post-processing, and keyboard input
+- src/world/ — road spline, terrain, village, vegetation, lighting, and procedural PBR-style materials
+- src/vehicle/ — vehicle model and driving controller
+- src/ui/ — menus, settings, HUD, speedometer, and minimap
+- src/styles/ — application styling
 
-Once the first deployment succeeds, play at:
+## Run locally
 
-**https://bigfailg-commits.github.io/bigfail/**
+Requires Node.js 20 or newer.
+
+1. Run npm install.
+2. Run npm run dev.
+3. Open the local URL printed by Vite.
+
+Create a production build with npm run build and inspect it with npm run preview.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| W / ↑ | Accelerate |
-| S / ↓ | Brake / reverse |
-| A / ← | Steer left |
-| D / → | Steer right |
+| W / Up | Accelerate |
+| S / Down | Brake / reverse |
+| A / Left | Steer left |
+| D / Right | Steer right |
 | Space | Handbrake |
 | C | Change camera distance |
-| R | Reset car at the starting point |
+| R | Reset vehicle at the starting point |
 | Esc | Pause / resume |
 
-## Features
+## GitHub Pages
 
-- 3D free-roam road through an original Italian-coast-inspired environment.
-- Procedural landscape, shoreline, hills, village buildings, trees, rocks, roadside rails, and street lamps.
-- Custom modeled sports car with rotating wheels and working steering.
-- Arcade driving model with acceleration, braking, reverse, drag, and off-road slowdown.
-- Follow camera, speedometer, gear indicator, tachometer, and minimap.
-- Procedural asphalt, plaster, roof, stone, grass, and water textures, with roughness and bump detail.
-- Real-time shadows and SSAO ambient occlusion, with a setting to disable AO.
-- No build step or external asset downloads required; Three.js and its post-processing modules are loaded from jsDelivr.
+In the repository, open Settings → Pages and set Build and deployment → Source to GitHub Actions. The workflow installs dependencies, builds the Vite production bundle, and deploys the dist directory on pushes to main.
 
-## Run locally
+The project is configured for:
 
-Open `index.html` through a local static web server (ES modules are not reliably loaded from `file://` URLs). For example:
+https://bigfailg-commits.github.io/bigfail/
 
-```bash
-python -m http.server 8000
-```
+## Current features
 
-Then visit http://localhost:8000.
+- Original coastal road spline, switchbacks, road markings, roadside barriers, and a minimap.
+- Generated Italian-coast-inspired terrain, water, rock formations, cypress trees, and pastel village buildings.
+- Custom modeled sports car with steering and rotating wheels.
+- Arcade driving model with throttle, braking, reverse, drag, and off-road slowdown.
+- Chase and wide camera modes, speed readout, gear indicator, and pause/settings menus.
+- Procedural asphalt, plaster, roof, stone, grass, and water maps with bump and roughness detail.
+- Real-time shadows and SSAO ambient occlusion.
+- High/performance rendering setting.
 
-## Notes
+## Project note
 
-This is an original homage, not a port or exact reproduction of BeamNG.drive's Italy map. It does not include BeamNG source code, map files, vehicle assets, or other proprietary content. The driving model is arcade-style rather than a full soft-body vehicle simulation.
+This is an original homage to the atmosphere of the Italian map in BeamNG.drive, not a direct reproduction. It contains no BeamNG map files, source code, or proprietary assets. The current vehicle controller is arcade-style, not a soft-body vehicle simulation.

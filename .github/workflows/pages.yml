@@ -1,5 +1,4 @@
-# Validate the game, then deploy it to GitHub Pages.
-name: Deploy Riviera Drive to Pages
+name: Build and deploy Riviera Drive
 
 on:
   push:
@@ -16,26 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Check the game JavaScript
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
-          if not match:
-              raise SystemExit("Could not find the game module in index.html")
-          Path("/tmp/riviera-drive.mjs").write_text(match.group(1), encoding="utf-8")
-          PY
-          node --check /tmp/riviera-drive.mjs
-
-  deploy:
-    needs: validate
+  build-and-deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -43,12 +23,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build production game
+        run: npm run build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload game files
+      - name: Upload production bundle
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
-      - name: Deploy
+          path: dist
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
