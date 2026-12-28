@@ -206,7 +206,10 @@ export class Vehicle {
     // Instrument cluster and steering assembly. Steering wheel rotates with front wheels.
     this.steeringWheelPivot.position.set(-0.43, 1.33, -0.54);
     this.bodyVisual.add(this.steeringWheelPivot);
-    const steeringRim = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.028, 10, 32), leather);
+    const steeringRimGeometry = new THREE.TorusGeometry(0.225, 0.028, 10, 32);
+    const steeringRimUV = steeringRimGeometry.getAttribute("uv");
+    if (steeringRimUV) steeringRimGeometry.setAttribute("uv2", steeringRimUV);
+    const steeringRim = new THREE.Mesh(steeringRimGeometry, leather);
     this.steeringWheelPivot.add(steeringRim);
     const steeringHub = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.07, 16), chrome);
     steeringHub.rotation.x = Math.PI / 2;
@@ -226,7 +229,10 @@ export class Vehicle {
     const shifter = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.19, 10), chrome);
     shifter.position.set(0.12, 1.22, -0.06);
     this.bodyVisual.add(shifter);
-    const shifterKnob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), leather);
+    const shifterKnobGeometry = new THREE.SphereGeometry(0.065, 12, 10);
+    const shifterKnobUV = shifterKnobGeometry.getAttribute("uv");
+    if (shifterKnobUV) shifterKnobGeometry.setAttribute("uv2", shifterKnobUV);
+    const shifterKnob = new THREE.Mesh(shifterKnobGeometry, leather);
     shifterKnob.position.set(0.12, 1.33, -0.06);
     this.bodyVisual.add(shifterKnob);
 
@@ -269,7 +275,10 @@ export class Vehicle {
         // Tread ribs make the tyre read as rubber rather than a plain cylinder.
         for (let tread = 0; tread < 34; tread += 1) {
           const angle = tread / 34 * Math.PI * 2;
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.325, 0.025, 0.035), tireSide);
+          const ribGeometry = new THREE.BoxGeometry(0.325, 0.025, 0.035);
+          const ribUV = ribGeometry.getAttribute("uv");
+          if (ribUV) ribGeometry.setAttribute("uv2", ribUV);
+          const rib = new THREE.Mesh(ribGeometry, tireSide);
           rib.position.set(0, Math.sin(angle) * 0.426, Math.cos(angle) * 0.426);
           rib.rotation.x = angle;
           spinGroup.add(rib);
