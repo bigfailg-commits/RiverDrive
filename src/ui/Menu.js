@@ -1,12 +1,13 @@
 import { HUD } from "./HUD.js";
 
 export class Menu {
-  constructor(root, callbacks) {
+  constructor(root, callbacks, profile = {}) {
     this.root = root;
     this.callbacks = callbacks;
+    this.profile = profile;
     this.settingsReturn = "main";
-    this.quality = "High";
-    this.ambientOcclusion = true;
+    this.quality = profile.defaultQuality || "High";
+    this.ambientOcclusion = !profile.isMobile;
     this.cameraMode = "Chase";
 
     this.hud = new HUD(root);
@@ -16,19 +17,22 @@ export class Menu {
           '<div class="hero-copy">',
             '<div class="eyebrow">A free-roam driving experience</div>',
             '<h1 class="brand">RIVIERA<br><em>DRIVE.</em></h1>',
-            '<p class="intro">Sun-warmed asphalt, cliffside villages and the long blue edge of the Mediterranean. Take the wheel and explore an original Italian coast road, built for the joy of the drive.</p>',
+            '<p class="intro">A winding Mediterranean coast, hillside villages, mountain passes and quiet harbour roads. Get behind the wheel of the Riviera GT and explore a larger original Italian-inspired region.</p>',
           '</div>',
           '<div class="menu-card">',
             '<div class="card-label">Select your experience</div>',
             '<button class="primary" data-action="start">Start driving&nbsp; ↗</button>',
             '<button class="secondary" data-action="main-settings">Graphics &amp; settings</button>',
-            '<div class="menu-meta"><span>Free roam · Solo</span><span>Build 0.2</span></div>',
+            '<div class="menu-meta"><span>Free roam · Solo</span><span>Build 0.3</span></div>',
             '<div class="controls">',
               '<div class="control-item"><span class="keycap">W</span><span>Accelerate</span></div>',
               '<div class="control-item"><span class="keycap">S</span><span>Brake / reverse</span></div>',
               '<div class="control-item"><span class="keycap">A D</span><span>Steer</span></div>',
               '<div class="control-item"><span class="keycap">SPACE</span><span>Handbrake</span></div>',
+              '<div class="control-item"><span class="keycap">C</span><span>Camera view</span></div>',
+              '<div class="control-item"><span class="keycap">R</span><span>Reset car</span></div>',
             '</div>',
+            '<p class="device-note" id="device-note"></p>',
           '</div>',
         '</section>',
         '<section class="menu-card compact-panel" id="pause-menu">',
@@ -42,13 +46,13 @@ export class Menu {
         '<section class="menu-card compact-panel" id="settings-panel">',
           '<div class="eyebrow">Display preferences</div>',
           '<h2 class="panel-title">Graphics &amp; settings</h2>',
-          '<div class="setting-row"><span>Render quality</span><button data-action="quality">High</button></div>',
-          '<div class="setting-row"><span>Ambient occlusion</span><button data-action="ao">Enabled</button></div>',
-          '<div class="setting-row"><span>Camera view</span><button data-action="camera">Chase</button></div>',
+          '<div class="setting-row"><span>Render quality</span><button data-action="quality"></button></div>',
+          '<div class="setting-row"><span>Ambient occlusion</span><button data-action="ao"></button></div>',
+          '<div class="setting-row"><span>Camera view</span><button data-action="camera"></button></div>',
           '<button class="secondary" data-action="back-settings">Back</button>',
         '</section>',
       '</div>',
-      '<div class="footer"><span>Riviera Drive · Italia</span><span>Explore at your own pace</span></div>',
+      '<div class="footer"><span>Riviera Drive · Italia</span><span>Original open-road driving project</span></div>',
       '<div id="toast" role="status" aria-live="polite"></div>'
     ].join(""));
 
@@ -57,8 +61,22 @@ export class Menu {
     this.pauseMenu = this.root.querySelector("#pause-menu");
     this.settingsPanel = this.root.querySelector("#settings-panel");
     this.toastElement = this.root.querySelector("#toast");
+    this.qualityButton = this.root.querySelector('[data-action="quality"]');
+    this.aoButton = this.root.querySelector('[data-action="ao"]');
+    this.cameraButton = this.root.querySelector('[data-action="camera"]');
+    this.deviceNote = this.root.querySelector("#device-note");
+    this.deviceNote.textContent = profile.isMobile
+      ? "Mobile device detected · Touch steering and pedals enabled · Performance graphics"
+      : "Keyboard driving · WASD / arrows · Mouse-free experience";
+    this.syncSettings();
     this.bindActions();
     this.showMain();
+  }
+
+  syncSettings() {
+    this.qualityButton.textContent = this.quality;
+    this.aoButton.textContent = this.profile.isMobile ? "Mobile off" : (this.ambientOcclusion ? "Enabled" : "Disabled");
+    this.cameraButton.textContent = this.cameraMode;
   }
 
   bindActions() {
@@ -98,22 +116,28 @@ export class Menu {
           break;
         case "quality":
           this.quality = this.quality === "High" ? "Performance" : "High";
-          button.textContent = this.quality;
           this.callbacks.onQualityChange(this.quality);
+          this.syncSettings();
           this.notify("Graphics · " + this.quality);
           break;
         case "ao":
+          if (this.profile.isMobile) {
+            this.notify("Ambient occlusion is disabled on mobile for performance");
+            break;
+          }
           this.ambientOcclusion = !this.ambientOcclusion;
-          button.textContent = this.ambientOcclusion ? "Enabled" : "Disabled";
           this.callbacks.onAOChange(this.ambientOcclusion);
+          this.syncSettings();
           this.notify("Ambient occlusion · " + (this.ambientOcclusion ? "On" : "Off"));
           break;
-        case "camera":
-          this.cameraMode = this.cameraMode === "Chase" ? "Far" : "Chase";
-          button.textContent = this.cameraMode;
+        case "camera": {
+          const modes = ["Chase", "Cockpit", "Far"];
+          this.cameraMode = modes[(modes.indexOf(this.cameraMode) + 1) % modes.length];
           this.callbacks.onCameraChange(this.cameraMode);
-          this.notify(this.cameraMode === "Far" ? "Wide camera" : "Chase camera");
+          this.syncSettings();
+          this.notify("Camera · " + this.cameraMode);
           break;
+        }
         default:
           break;
       }
@@ -147,6 +171,7 @@ export class Menu {
     this.mainMenu.style.display = "none";
     this.pauseMenu.style.display = "none";
     this.settingsPanel.style.display = "block";
+    this.syncSettings();
     this.hud.show(false);
   }
 

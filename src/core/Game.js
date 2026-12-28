@@ -4,20 +4,31 @@ import { Input } from "./Input.js";
 import { World } from "../world/World.js";
 import { Vehicle } from "../vehicle/Vehicle.js";
 import { VehicleController } from "../vehicle/VehicleController.js";
+import { detectDeviceProfile, applyDeviceProfile } from "../platform/DeviceProfile.js";
+import { MobileControls } from "../platform/MobileControls.js";
 
 export class Game {
-  constructor(container) {
+  constructor(container, uiRoot) {
     this.container = container;
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(
-      65, window.innerWidth / window.innerHeight, 0.1, 1800
-    );
+    this.uiRoot = uiRoot;
+    this.profile = detectDeviceProfile();
+    applyDeviceProfile(this.profile);
 
-    this.pipeline = createRenderer(container, this.scene, this.camera);
-    this.world = new World(this.scene, this.pipeline.renderer);
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x9db8c0);
+    this.camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 2600);
+
+    this.pipeline = createRenderer(container, this.scene, this.camera, this.profile);
+    this.world = new World(this.scene, this.pipeline.renderer, this.profile);
     this.vehicle = new Vehicle(this.scene);
     this.input = new Input();
     this.controller = new VehicleController(this.vehicle, this.world, this.input);
+    this.mobileControls = this.profile.isMobile
+      ? new MobileControls(uiRoot, this.input, {
+          onPause: () => this.pause(),
+          onCamera: () => this.cycleCamera()
+        })
+      : null;
 
     this.clock = new THREE.Clock();
     this.state = "menu";
@@ -25,11 +36,20 @@ export class Game {
     this.ui = null;
     this.cameraTarget = new THREE.Vector3();
     this.cameraDestination = new THREE.Vector3();
+    this.cameraQuaternion = new THREE.Quaternion();
+    this.frameHandle = 0;
 
     this.handleResize = () => this.resize();
     this.handleHotkeys = (event) => this.onHotkey(event);
+    this.handleVisibility = () => {
+      if (document.hidden) {
+        this.input.clear();
+        if (this.state === "driving") this.pause();
+      }
+    };
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", this.handleHotkeys);
+    document.addEventListener("visibilitychange", this.handleVisibility);
 
     this.resetVehicle();
     this.updateCamera(1);
@@ -37,16 +57,22 @@ export class Game {
 
   setUI(ui) {
     this.ui = ui;
+    this.mobileControls?.setCallbacks({
+      onPause: () => this.pause(),
+      onCamera: () => this.cycleCamera()
+    });
   }
 
   run() {
     const frame = () => {
-      requestAnimationFrame(frame);
-      const deltaTime = Math.min(this.clock.getDelta(), 0.04);
+      this.frameHandle = requestAnimationFrame(frame);
+      const deltaTime = Math.min(this.clock.getDelta(), 0.033);
       let drivingData = null;
 
       if (this.state === "driving") {
         drivingData = this.controller.update(deltaTime);
+      } else {
+        this.controller.setIdle(deltaTime);
       }
 
       this.updateCamera(deltaTime);
@@ -69,12 +95,14 @@ export class Game {
     this.resetVehicle();
     this.state = "driving";
     this.input.clear();
+    this.mobileControls?.show(true);
   }
 
   pause() {
     if (this.state !== "driving") return;
     this.state = "paused";
     this.input.clear();
+    this.mobileControls?.show(false);
     this.ui?.showPause();
   }
 
@@ -82,11 +110,13 @@ export class Game {
     if (this.state !== "paused") return;
     this.state = "driving";
     this.input.clear();
+    this.mobileControls?.show(true);
   }
 
   showMainMenu() {
     this.state = "menu";
     this.input.clear();
+    this.mobileControls?.show(false);
   }
 
   resetVehicle() {
@@ -105,21 +135,23 @@ export class Game {
     this.cameraMode = mode;
   }
 
+  cycleCamera() {
+    const modes = ["Chase", "Cockpit", "Far"];
+    const index = modes.indexOf(this.cameraMode);
+    this.cameraMode = modes[(index + 1) % modes.length];
+    this.ui?.notify("Camera · " + this.cameraMode);
+  }
+
   onHotkey(event) {
     if (event.code === "Escape") {
-      if (this.state === "driving") {
-        this.pause();
-      } else if (this.state === "paused") {
+      if (this.state === "driving") this.pause();
+      else if (this.state === "paused") {
         this.resume();
         this.ui?.showDriving();
       }
     }
 
-    if (this.state === "driving" && event.code === "KeyC") {
-      this.setCameraMode(this.cameraMode === "Chase" ? "Far" : "Chase");
-      this.ui?.notify(this.cameraMode === "Far" ? "Wide camera" : "Chase camera");
-    }
-
+    if (this.state === "driving" && event.code === "KeyC") this.cycleCamera();
     if (this.state === "driving" && event.code === "KeyR") {
       this.resetVehicle();
       this.ui?.notify("Vehicle reset · Spawn point");
@@ -127,23 +159,32 @@ export class Game {
   }
 
   updateCamera(deltaTime) {
-    const position = this.vehicle.group.position;
+    const vehiclePosition = this.vehicle.group.position;
+    if (this.cameraMode === "Cockpit") {
+      const anchor = this.vehicle.cameraAnchor;
+      const desired = this.vehicle.group.localToWorld(anchor.position.clone());
+      this.camera.position.lerp(desired, Math.min(1, deltaTime * 14));
+      this.cameraQuaternion.copy(this.vehicle.group.quaternion).multiply(anchor.quaternion);
+      this.camera.quaternion.slerp(this.cameraQuaternion, Math.min(1, deltaTime * 14));
+      return;
+    }
+
     const yaw = this.controller.yaw;
     const far = this.cameraMode === "Far";
-    const distance = far ? 17 : 10;
-    const height = far ? 7.2 : 4.4;
+    const distance = far ? 20 : 10.5;
+    const height = far ? 8.5 : 4.8;
 
     this.cameraDestination.set(
-      position.x - Math.sin(yaw) * distance,
-      position.y + height,
-      position.z + Math.cos(yaw) * distance
+      vehiclePosition.x - Math.sin(yaw) * distance,
+      vehiclePosition.y + height,
+      vehiclePosition.z + Math.cos(yaw) * distance
     );
 
     this.camera.position.lerp(
       this.cameraDestination,
-      Math.min(1, deltaTime * 7.5)
+      Math.min(1, deltaTime * 5.5)
     );
-    this.cameraTarget.set(position.x, position.y + 1.05, position.z);
+    this.cameraTarget.set(vehiclePosition.x, vehiclePosition.y + 1.05, vehiclePosition.z);
     this.camera.lookAt(this.cameraTarget);
   }
 
@@ -154,9 +195,12 @@ export class Game {
   }
 
   dispose() {
+    cancelAnimationFrame(this.frameHandle);
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleHotkeys);
+    document.removeEventListener("visibilitychange", this.handleVisibility);
     this.input.dispose();
-    this.pipeline.renderer.dispose();
+    this.mobileControls?.dispose();
+    this.pipeline.dispose();
   }
 }

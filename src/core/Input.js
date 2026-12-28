@@ -7,9 +7,10 @@ const MOVEMENT_KEYS = new Set([
 export class Input {
   constructor() {
     this.keys = new Set();
+    this.virtual = new Set();
     this.handleKeyDown = (event) => {
       if (MOVEMENT_KEYS.has(event.code)) event.preventDefault();
-      this.keys.add(event.code);
+      if (!event.repeat || MOVEMENT_KEYS.has(event.code)) this.keys.add(event.code);
     };
     this.handleKeyUp = (event) => this.keys.delete(event.code);
     this.handleBlur = () => this.clear();
@@ -23,8 +24,22 @@ export class Input {
     return this.keys.has(code);
   }
 
+  virtualDown(control) {
+    return this.virtual.has(control);
+  }
+
+  setVirtual(control, pressed) {
+    if (pressed) this.virtual.add(control);
+    else this.virtual.delete(control);
+  }
+
+  clearVirtual() {
+    this.virtual.clear();
+  }
+
   clear() {
     this.keys.clear();
+    this.clearVirtual();
   }
 
   dispose() {

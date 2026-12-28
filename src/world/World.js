@@ -4,38 +4,43 @@ import { createCoastalRoad } from "./CoastalRoad.js";
 import { createEnvironment, terrainHeight } from "./Environment.js";
 
 export class World {
-  constructor(scene, renderer) {
+  constructor(scene, renderer, profile = {}) {
     this.scene = scene;
-    this.materials = createSurfaceMaterials(renderer);
+    this.profile = profile;
+    this.materials = createSurfaceMaterials(renderer, profile);
     this.configureLighting();
-    this.road = createCoastalRoad(scene, this.materials);
-    createEnvironment(scene, this.road, this.materials);
-    this.spawnPoint = this.road.curve.getPointAt(0.025);
-    this.spawnTangent = this.road.curve.getTangentAt(0.025);
+    this.road = createCoastalRoad(scene, this.materials, profile);
+    createEnvironment(scene, this.road, this.materials, profile);
+    this.spawnPoint = this.road.curve.getPointAt(0.018);
+    this.spawnTangent = this.road.curve.getTangentAt(0.018);
     this.heightAt = terrainHeight;
   }
 
   configureLighting() {
-    this.scene.background = new THREE.Color(0x9bb7c0);
-    this.scene.fog = new THREE.FogExp2(0x9bb7c0, 0.00072);
+    this.scene.background = new THREE.Color(0x91b4c3);
+    this.scene.fog = new THREE.FogExp2(0x91b4c3, 0.00029);
+    this.scene.add(new THREE.HemisphereLight(0xe4f1f3, 0x6a7556, 1.5));
 
-    this.scene.add(new THREE.HemisphereLight(0xdce9ed, 0x64704f, 1.55));
-
-    const sun = new THREE.DirectionalLight(0xffe6bd, 3.2);
-    sun.position.set(-180, 260, 100);
+    const sun = new THREE.DirectionalLight(0xffe6c6, 3.7);
+    sun.position.set(-230, 320, 190);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -260;
-    sun.shadow.camera.right = 260;
-    sun.shadow.camera.top = 260;
-    sun.shadow.camera.bottom = -260;
+    sun.shadow.mapSize.set(this.profile.shadowMapSize || 2048, this.profile.shadowMapSize || 2048);
+    sun.shadow.camera.left = -430;
+    sun.shadow.camera.right = 430;
+    sun.shadow.camera.top = 430;
+    sun.shadow.camera.bottom = -430;
     sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 650;
-    sun.shadow.bias = -0.00015;
+    sun.shadow.camera.far = 900;
+    sun.shadow.bias = -0.00012;
+    sun.shadow.normalBias = 0.025;
     this.scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0xabc8e2, 0.65);
-    fill.position.set(100, 80, -220);
+    const fill = new THREE.DirectionalLight(0xa6c9e6, 0.68);
+    fill.position.set(260, 100, -350);
     this.scene.add(fill);
+
+    const warmBounce = new THREE.DirectionalLight(0xf4c59b, 0.34);
+    warmBounce.position.set(-250, 40, -1500);
+    this.scene.add(warmBounce);
   }
 }

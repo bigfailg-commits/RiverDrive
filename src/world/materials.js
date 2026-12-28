@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-function createRandom(seed = 73421) {
+function seededRandom(seed) {
   let state = seed >>> 0;
   return () => {
     state = (state * 1664525 + 1013904223) >>> 0;
@@ -8,115 +8,164 @@ function createRandom(seed = 73421) {
   };
 }
 
-function createNoiseTexture(renderer, baseColor, options = {}) {
-  const random = options.random || createRandom();
-  const size = options.size || 512;
+function makeTexture(data, size, colorSpace, renderer, repeat) {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
-  const context = canvas.getContext("2d");
-  context.fillStyle = baseColor;
-  context.fillRect(0, 0, size, size);
-
-  for (let i = 0; i < (options.count || 18000); i += 1) {
-    const extent = 0.3 + random() * (options.maxSize || 2.8);
-    const alpha = 0.025 + random() * 0.12;
-    context.fillStyle = random() > 0.5
-      ? "rgba(255,255,255," + alpha + ")"
-      : "rgba(0,0,0," + alpha + ")";
-    context.fillRect(random() * size, random() * size, extent, extent);
-  }
-
-  if (options.streaks) {
-    for (let i = 0; i < 350; i += 1) {
-      context.strokeStyle = "rgba(255,255,255," + random() * 0.06 + ")";
-      context.lineWidth = 0.4 + random() * 1.5;
-      const x = random() * size;
-      const y = random() * size;
-      context.beginPath();
-      context.moveTo(x, y);
-      context.lineTo(x + (random() - 0.5) * 55, y + random() * 4);
-      context.stroke();
-    }
-  }
-
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const image = context.createImageData(size, size);
+  image.data.set(data);
+  context.putImageData(image, 0, 0);
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.colorSpace = options.colorTexture
-    ? THREE.SRGBColorSpace
-    : THREE.NoColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.colorSpace = colorSpace;
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  texture.repeat.set(repeat[0], repeat[1]);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return texture;
 }
 
-export function createSurfaceMaterials(renderer) {
-  const random = createRandom(98731);
-  const colorTexture = (color, options = {}) => createNoiseTexture(
-    renderer, color, { ...options, random, colorTexture: true }
-  );
-  const dataTexture = (color, options = {}) => createNoiseTexture(
-    renderer, color, { ...options, random, colorTexture: false }
-  );
+function createPbrSet(renderer, hex, seed, options = {}) {
+  const size = options.size || 512;
+  const random = seededRandom(seed);
+  const count = size * size;
+  const height = new Float32Array(count);
+  const colorData = new Uint8ClampedArray(count * 4);
+  const normalData = new Uint8ClampedArray(count * 4);
+  const roughData = new Uint8ClampedArray(count * 4);
+  const aoData = new Uint8ClampedArray(count * 4);
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  const style = options.style || "stone";
 
-  const asphaltMap = colorTexture("#34383a", {
-    count: 33000, maxSize: 2, streaks: true
-  });
-  asphaltMap.repeat.set(2, 95);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const index = y * size + x;
+      const grain = random() - 0.5;
+      const broad = Math.sin(x * 0.031 + Math.sin(y * 0.017)) * 0.22 +
+        Math.cos(y * 0.023 + x * 0.009) * 0.2;
+      const fine = (random() - 0.5) * 0.34;
+      let h = 0.5 + broad + fine;
+      if (style === "asphalt") h += Math.sin(y * 0.15 + Math.sin(x * 0.025)) * 0.07;
+      if (style === "plaster") h += Math.sin(x * 0.11) * 0.035;
+      if (style === "wood") h += Math.sin(x * 0.055 + Math.sin(y * 0.01)) * 0.12;
+      if (style === "grass") h += Math.sin(x * 0.09 + y * 0.07) * 0.08;
+      height[index] = Math.max(0, Math.min(1, h));
 
-  const grassMap = colorTexture("#687d52", {
-    count: 24000, maxSize: 3
-  });
-  grassMap.repeat.set(28, 28);
+      const variation = 0.78 + height[index] * 0.34 + grain * 0.08;
+      const offset = index * 4;
+      colorData[offset] = Math.min(255, r * variation);
+      colorData[offset + 1] = Math.min(255, g * variation);
+      colorData[offset + 2] = Math.min(255, b * variation);
+      colorData[offset + 3] = 255;
 
-  const plasterMap = colorTexture("#c9b99a", {
-    count: 17000, maxSize: 3
-  });
-  plasterMap.repeat.set(2, 2);
+      const rough = Math.max(0, Math.min(255, (options.roughness || 0.8) * 255 + grain * 25 + broad * 18));
+      roughData[offset] = rough;
+      roughData[offset + 1] = rough;
+      roughData[offset + 2] = rough;
+      roughData[offset + 3] = 255;
 
-  const roofMap = colorTexture("#9a4830", {
-    count: 24000, maxSize: 3
-  });
-  roofMap.repeat.set(3, 3);
+      const ao = Math.max(110, Math.min(255, 236 + broad * 22 + fine * 10));
+      aoData[offset] = ao;
+      aoData[offset + 1] = ao;
+      aoData[offset + 2] = ao;
+      aoData[offset + 3] = 255;
+    }
+  }
 
-  const stoneMap = colorTexture("#77766a", {
-    count: 20000, maxSize: 4
-  });
-  stoneMap.repeat.set(3, 3);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const index = y * size + x;
+      const left = height[y * size + (x + size - 1) % size];
+      const right = height[y * size + (x + 1) % size];
+      const up = height[((y + size - 1) % size) * size + x];
+      const down = height[((y + 1) % size) * size + x];
+      const nx = (left - right) * 1.8;
+      const ny = (up - down) * 1.8;
+      const length = Math.sqrt(nx * nx + ny * ny + 1);
+      const offset = index * 4;
+      normalData[offset] = (nx / length * 0.5 + 0.5) * 255;
+      normalData[offset + 1] = (ny / length * 0.5 + 0.5) * 255;
+      normalData[offset + 2] = (1 / length * 0.5 + 0.5) * 255;
+      normalData[offset + 3] = 255;
+    }
+  }
 
-  const waterMap = colorTexture("#356d7d", {
-    count: 13000, maxSize: 3, streaks: true
-  });
-  waterMap.repeat.set(8, 16);
-
-  const bumpMap = dataTexture("#888888", {
-    size: 256, count: 11000, maxSize: 2
-  });
-  bumpMap.repeat.set(3, 3);
-
-  const roughnessMap = dataTexture("#999999", {
-    size: 256, count: 8000, maxSize: 2
-  });
-  roughnessMap.repeat.set(3, 3);
-
+  const repeat = options.repeat || [4, 4];
   return {
-    asphalt: new THREE.MeshStandardMaterial({
-      map: asphaltMap, roughnessMap, bumpMap, bumpScale: 0.075, roughness: 0.94
+    map: makeTexture(colorData, size, THREE.SRGBColorSpace, renderer, repeat),
+    normalMap: makeTexture(normalData, size, THREE.NoColorSpace, renderer, repeat),
+    roughnessMap: makeTexture(roughData, size, THREE.NoColorSpace, renderer, repeat),
+    aoMap: makeTexture(aoData, size, THREE.NoColorSpace, renderer, repeat),
+    bumpMap: makeTexture(new Uint8ClampedArray(colorData), size, THREE.NoColorSpace, renderer, repeat)
+  };
+}
+
+function pbrMaterial(renderer, hex, seed, options = {}) {
+  const maps = createPbrSet(renderer, hex, seed, options);
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: maps.map,
+    normalMap: maps.normalMap,
+    normalScale: new THREE.Vector2(options.normalStrength || 0.65, options.normalStrength || 0.65),
+    roughnessMap: maps.roughnessMap,
+    roughness: options.roughness || 0.8,
+    aoMap: maps.aoMap,
+    aoMapIntensity: 0.8,
+    bumpMap: maps.bumpMap,
+    bumpScale: options.bumpStrength || 0.035,
+    metalness: options.metalness || 0
+  });
+}
+
+export function createSurfaceMaterials(renderer, profile = {}) {
+  const size = profile.isMobile ? 256 : 512;
+  const scale = profile.isMobile ? 0.55 : 1;
+  return {
+    asphalt: pbrMaterial(renderer, 0x48494a, 101, {
+      size, style: "asphalt", roughness: 0.94, normalStrength: 0.52,
+      bumpStrength: 0.03, repeat: [2, 95]
     }),
-    grass: new THREE.MeshStandardMaterial({
-      map: grassMap, roughnessMap, bumpMap, bumpScale: 0.12, roughness: 1
+    shoulder: pbrMaterial(renderer, 0x777467, 202, {
+      size, style: "stone", roughness: 0.96, normalStrength: 0.75,
+      repeat: [7, 105]
     }),
-    plaster: new THREE.MeshStandardMaterial({
-      map: plasterMap, bumpMap, bumpScale: 0.045, roughness: 0.92
+    grass: pbrMaterial(renderer, 0x647b4c, 303, {
+      size, style: "grass", roughness: 1, normalStrength: 1,
+      bumpStrength: 0.065, repeat: [38 * scale, 48 * scale]
     }),
-    roof: new THREE.MeshStandardMaterial({
-      map: roofMap, bumpMap, bumpScale: 0.07, roughness: 0.83
+    cliff: pbrMaterial(renderer, 0x756d5d, 404, {
+      size, style: "stone", roughness: 1, normalStrength: 1,
+      repeat: [14 * scale, 14 * scale]
     }),
-    stone: new THREE.MeshStandardMaterial({
-      map: stoneMap, bumpMap, bumpScale: 0.09, roughness: 1
+    sand: pbrMaterial(renderer, 0xc3b087, 505, {
+      size, style: "stone", roughness: 0.98, repeat: [10 * scale, 30 * scale]
     }),
-    water: new THREE.MeshStandardMaterial({
-      map: waterMap, color: 0x9abdc5, roughness: 0.32, metalness: 0.08
+    plaster: pbrMaterial(renderer, 0xd0bfa1, 606, {
+      size, style: "plaster", roughness: 0.9, normalStrength: 0.45,
+      bumpStrength: 0.025, repeat: [2, 2]
+    }),
+    roof: pbrMaterial(renderer, 0x9b4936, 707, {
+      size, style: "stone", roughness: 0.84, normalStrength: 0.8,
+      repeat: [4, 4]
+    }),
+    stone: pbrMaterial(renderer, 0x77746b, 808, {
+      size, style: "stone", roughness: 1, repeat: [5, 5]
+    }),
+    concrete: pbrMaterial(renderer, 0x88877d, 909, {
+      size, style: "stone", roughness: 0.95, repeat: [8, 18]
+    }),
+    water: new THREE.MeshPhysicalMaterial({
+      color: 0x76aebd,
+      roughness: 0.22,
+      metalness: 0.08,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.12,
+      envMapIntensity: 0.8
     })
   };
 }
