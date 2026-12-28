@@ -6,10 +6,19 @@
   <meta name="theme-color" content="#101a22" />
   <meta name="description" content="Riviera Drive — an original 3D Italian-coast driving experience." />
   <title>Riviera Drive — Italia</title>
+  <link rel="stylesheet" href="./src/styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="game"></div>
   <div id="ui-layer"></div>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
