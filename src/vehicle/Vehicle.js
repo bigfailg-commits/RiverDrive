@@ -153,7 +153,7 @@ export class Vehicle {
       roundedBox(this.bodyVisual, darkPaint, [side * 0.96, 0.63, 0.02], [0.12, 0.2, 2.15], 0.05);
       roundedBox(this.bodyVisual, chrome, [side * 0.99, 0.95, 0.42], [0.035, 0.035, 0.22], 0.015);
       roundedBox(this.bodyVisual, darkPaint, [side * 1.015, 1.2, -0.54], [0.25, 0.13, 0.33], 0.07);
-      const mirrorGlass = new THREE.Mesh(glassMaterial, new THREE.SphereGeometry(0.09, 12, 8));
+      const mirrorGlass = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), glassMaterial);
       mirrorGlass.position.set(side * 1.08, 1.22, -0.56);
       mirrorGlass.scale.set(0.25, 0.65, 1.15);
       this.bodyVisual.add(mirrorGlass);
