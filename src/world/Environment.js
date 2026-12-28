@@ -77,6 +77,7 @@ function addTerrain(scene, materials, profile) {
   // The Mediterranean water has a broad, softly undulating surface.
   const seaGeometry = new THREE.PlaneGeometry(1850, 3100, 100, 150);
   seaGeometry.rotateX(-Math.PI / 2);
+  addUV2(seaGeometry);
   const seaPositions = seaGeometry.attributes.position;
   for (let index = 0; index < seaPositions.count; index += 1) {
     const x = seaPositions.getX(index);
