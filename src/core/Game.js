@@ -20,7 +20,7 @@ export class Game {
 
     this.pipeline = createRenderer(container, this.scene, this.camera, this.profile);
     this.world = new World(this.scene, this.pipeline.renderer, this.profile);
-    this.vehicle = new Vehicle(this.scene);
+    this.vehicle = new Vehicle(this.scene, this.world.materials);
     this.input = new Input();
     this.controller = new VehicleController(this.vehicle, this.world, this.input);
     this.mobileControls = this.profile.isMobile
