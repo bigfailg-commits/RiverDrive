@@ -134,10 +134,8 @@ function addBeam(parent, material, a, b, radius = 0.045) {
   const start = new THREE.Vector3(...a);
   const end = new THREE.Vector3(...b);
   const delta = end.clone().sub(start);
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, delta.length(), 8),
-    material
-  );
+  const geometry = addUV2(new THREE.CylinderGeometry(radius, radius, delta.length(), 8));
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.position.copy(start.add(end).multiplyScalar(0.5));
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
   mesh.castShadow = true;
@@ -237,7 +235,7 @@ function addVillages(scene, road, materials, random, density) {
   const palette = [0xd5c3a2, 0xcbb99a, 0xe0d2b7, 0xc7a789, 0xd8c8ad, 0xbfae8f];
   for (let roadIndex = 0; roadIndex < road.roads.length; roadIndex += 1) {
     const entry = road.roads[roadIndex];
-    const count = roadIndex === 0 ? Math.round(52 * density) : Math.round(13 * density);
+    const count = roadIndex === 0 ? Math.round(23 * density) : Math.round(5 * density);
     for (let index = 0; index < count; index += 1) {
       const t = 0.05 + random() * 0.9;
       const side = random() > 0.5 ? 1 : -1;
@@ -254,7 +252,7 @@ function addVillages(scene, road, materials, random, density) {
 }
 
 function addInstancedTrees(scene, road, random, density) {
-  const count = Math.round(620 * density);
+  const count = Math.round(480 * density);
   const cypressGeometry = addUV2(new THREE.ConeGeometry(1, 8.2, 9, 3));
   const cypressMaterial = new THREE.MeshStandardMaterial({
     color: 0x31543d, roughness: 1
@@ -280,6 +278,7 @@ function addInstancedTrees(scene, road, random, density) {
   const up = new THREE.Vector3(0, 1, 0);
   let cypressCount = 0;
   let oliveCount = 0;
+  let trunkCount = 0;
 
   for (let index = 0; index < count; index += 1) {
     let x = -410 + random() * 1080;
@@ -305,7 +304,7 @@ function addInstancedTrees(scene, road, random, density) {
       position.y = y + 1.2 * treeScale;
       scale.set(0.7 * treeScale, treeScale, 0.7 * treeScale);
       matrix.compose(position, quaternion, scale);
-      trunks.setMatrixAt(cypressCount - 1, matrix);
+      trunks.setMatrixAt(trunkCount++, matrix);
     } else {
       scale.set(1.9 * treeScale, 1.25 * treeScale, 1.7 * treeScale);
       matrix.compose(position, quaternion, scale);
@@ -313,18 +312,18 @@ function addInstancedTrees(scene, road, random, density) {
       position.y = y + 1.2 * treeScale;
       scale.set(0.3 * treeScale, 1.2 * treeScale, 0.3 * treeScale);
       matrix.compose(position, quaternion, scale);
-      trunks.setMatrixAt(count - 1 - oliveCount, matrix);
+      trunks.setMatrixAt(trunkCount++, matrix);
     }
   }
 
   cypress.count = cypressCount;
   oliveCrowns.count = oliveCount;
-  trunks.count = Math.min(count, cypressCount + oliveCount);
+  trunks.count = trunkCount;
   scene.add(cypress, trunks, oliveCrowns);
 }
 
 function addCoastalRocks(scene, road, materials, random, density) {
-  const count = Math.round(250 * density);
+  const count = Math.round(190 * density);
   const geometry = addUV2(new THREE.DodecahedronGeometry(1, 1));
   const rocks = new THREE.InstancedMesh(geometry, materials.stone, count);
   const matrix = new THREE.Matrix4();
@@ -387,7 +386,7 @@ function addRoadFurniture(scene, road, random, density) {
   const signMaterial = new THREE.MeshStandardMaterial({ color: 0x275b4b, roughness: 0.65 });
   const signFace = new THREE.MeshStandardMaterial({ color: 0xe7e2d4, roughness: 0.75 });
   const main = road.curve;
-  const count = Math.round(36 * density);
+  const count = Math.round(25 * density);
   for (let index = 0; index < count; index += 1) {
     const t = 0.04 + random() * 0.92;
     const point = main.getPointAt(t);
