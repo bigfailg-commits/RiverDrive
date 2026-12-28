@@ -159,13 +159,41 @@ export function createSurfaceMaterials(renderer, profile = {}) {
     concrete: pbrMaterial(renderer, 0x88877d, 909, {
       size, style: "stone", roughness: 0.95, repeat: [8, 18]
     }),
-    water: new THREE.MeshPhysicalMaterial({
-      color: 0x76aebd,
-      roughness: 0.22,
-      metalness: 0.08,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 0.8
-    })
+    vehiclePaint: pbrMaterial(renderer, 0xe6e1d8, 1001, {
+      size, style: "paint", roughness: 0.27, metalness: 0.5,
+      normalStrength: 0.16, bumpStrength: 0.008, repeat: [3, 3]
+    }),
+    tire: pbrMaterial(renderer, 0x252728, 1102, {
+      size, style: "rubber", roughness: 0.93, normalStrength: 0.82,
+      bumpStrength: 0.045, repeat: [2, 4]
+    }),
+    leather: pbrMaterial(renderer, 0x3b302a, 1203, {
+      size, style: "leather", roughness: 0.82, normalStrength: 0.42,
+      bumpStrength: 0.025, repeat: [3, 3]
+    }),
+    carbon: pbrMaterial(renderer, 0x252a2c, 1304, {
+      size, style: "carbon", roughness: 0.46, metalness: 0.22,
+      normalStrength: 0.3, repeat: [6, 6]
+    }),
+    water: (() => {
+      const maps = createPbrSet(renderer, 0x76aebd, 1405, {
+        size, style: "water", roughness: 0.24, normalStrength: 0.35,
+        repeat: [12 * scale, 16 * scale]
+      });
+      return new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        map: maps.map,
+        normalMap: maps.normalMap,
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        roughnessMap: maps.roughnessMap,
+        roughness: 0.22,
+        aoMap: maps.aoMap,
+        aoMapIntensity: 0.45,
+        clearcoat: 0.8,
+        clearcoatRoughness: 0.12,
+        metalness: 0.08,
+        envMapIntensity: 0.8
+      });
+    })()
   };
 }
