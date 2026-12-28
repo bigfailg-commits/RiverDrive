@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a22">
+<meta name="description" content="Riviera Drive — an original 3D Italian-coast driving experience.">
+<title>Riviera Drive — Italia</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+:root{color-scheme:dark;--ink:#f4f3ed;--muted:#aeb8bb;--accent:#d9a85d;--glass:rgba(13,20,25,.76);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a22;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button{font:inherit}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.3) 100%);z-index:2}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .45s}#hud.visible{opacity:1}
+.topline{position:absolute;left:34px;top:28px;display:flex;align-items:center;gap:12px;color:#fff;text-shadow:0 2px 12px #000}.status-dot{width:7px;height:7px;background:#d6ad66;border-radius:50%;box-shadow:0 0 12px #d6ad66}.location{font-size:10px;letter-spacing:.28em;text-transform:uppercase;font-weight:700}.sub-location{font-size:10px;letter-spacing:.12em;color:#d4d7d2;margin-top:3px}
+#minimap{position:absolute;right:28px;top:26px;width:174px;height:174px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(7,15,20,.48);backdrop-filter:blur(8px);box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.speed-panel{position:absolute;right:40px;bottom:34px;text-align:right;text-shadow:0 2px 18px #000}.speedline{display:flex;align-items:baseline;justify-content:flex-end;gap:8px}.speed-value{font-size:68px;font-weight:300;letter-spacing:-.07em;line-height:.95;font-variant-numeric:tabular-nums}.speed-unit{font-size:11px;letter-spacing:.2em;color:#d6ad66}.gear{font-size:11px;color:#d5d8d5;letter-spacing:.18em;margin-top:9px}.rpm-wrap{height:3px;width:180px;background:rgba(255,255,255,.2);margin:12px 0 0 auto}.rpm-fill{height:100%;width:0;background:#d6ad66;transition:width .08s}
+.hint{position:absolute;left:34px;bottom:34px;color:rgba(255,255,255,.75);font-size:10px;letter-spacing:.13em;text-transform:uppercase;text-shadow:0 2px 8px #000}.hint kbd{display:inline-grid;place-items:center;min-width:20px;height:21px;padding:0 5px;border:1px solid rgba(255,255,255,.36);border-radius:4px;margin-right:4px;color:#fff;font-size:10px}
+#overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(90deg,rgba(8,15,20,.76),rgba(8,15,20,.28) 70%,rgba(8,15,20,.3));transition:opacity .5s,visibility .5s}#overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.menu-shell{width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(270px,.72fr);gap:clamp(28px,6vw,90px);align-items:end}.eyebrow{font-size:10px;letter-spacing:.38em;text-transform:uppercase;color:#d7b779;font-weight:700}.brand{font-size:clamp(54px,9vw,112px);font-weight:300;letter-spacing:-.085em;line-height:.83;margin:22px 0 20px}.brand em{font-style:normal;color:#d9ae69}.intro{max-width:470px;font-size:14px;line-height:1.75;color:#c5ccca}.menu-card{border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(20px);padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.28)}.card-label{font-size:9px;letter-spacing:.25em;color:#d1b276;text-transform:uppercase;margin-bottom:18px}.primary,.secondary{width:100%;height:52px;border-radius:2px;cursor:pointer;letter-spacing:.18em;text-transform:uppercase;font-size:10px;font-weight:800;transition:transform .2s,background .2s,border .2s}.primary{background:#d7ab68;color:#182027;border:1px solid #e8c486}.primary:hover{background:#efc784;transform:translateY(-2px)}.secondary{background:transparent;color:#f0eee7;border:1px solid rgba(255,255,255,.23);margin-top:10px}.secondary:hover{border-color:#d7ab68;background:rgba(255,255,255,.05)}.menu-meta{display:flex;justify-content:space-between;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);color:#9ba6a8;font-size:9px;letter-spacing:.13em;text-transform:uppercase}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}.control-item{display:flex;gap:10px;align-items:center;color:#b8c0bf;font-size:10px;line-height:1.5}.keycap{min-width:29px;height:27px;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;color:#fff;border-radius:3px;font-size:10px;font-weight:700}.footer{position:fixed;left:30px;right:30px;bottom:20px;display:flex;justify-content:space-between;z-index:11;color:rgba(255,255,255,.42);font-size:9px;letter-spacing:.17em;text-transform:uppercase;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:32px;transform:translate(-50%,20px);z-index:20;padding:11px 16px;background:rgba(12,19,24,.82);border:1px solid var(--line);font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:.3s;pointer-events:none}#toast.show{opacity:1;transform:translate(-50%,0)}
+#loading{position:fixed;inset:0;z-index:30;background:#101a22;display:grid;place-items:center;transition:opacity .5s,visibility .5s}#loading.done{opacity:0;visibility:hidden}.load-inner{width:min(300px,70vw)}.load-title{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:#d6ad66}.load-track{height:2px;background:#344047;margin-top:16px;overflow:hidden}.load-bar{height:100%;width:0;background:#d6ad66;transition:width .2s}.load-note{margin-top:9px;color:#899699;font-size:9px;letter-spacing:.15em;text-transform:uppercase}
+#settingsPanel{width:min(430px,100%)}.panel-title{font-size:26px;font-weight:300;letter-spacing:-.04em;margin:4px 0 22px}.setting-row{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-top:1px solid var(--line);font-size:12px;color:#cbd1ce}.setting-row button{background:transparent;color:#d8b274;border:1px solid rgba(216,178,116,.55);padding:7px 12px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+@media(max-width:760px){.menu-shell{grid-template-columns:1fr;gap:20px;align-items:center}.brand{font-size:clamp(56px,17vw,90px);margin:16px 0}.intro{font-size:12px}.menu-card{padding:18px}.controls{gap:9px}.footer{display:none}#minimap{width:120px;height:120px;right:14px;top:14px}.topline{left:16px;top:18px}.speed-panel{right:18px;bottom:22px}.speed-value{font-size:54px}.hint{left:16px;bottom:18px;font-size:8px}.menu-meta{font-size:8px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="loading"><div class="load-inner"><div class="load-title">Preparing the Riviera</div><div class="load-track"><div class="load-bar" id="loadBar"></div></div><div class="load-note" id="loadNote">Building the landscape · 0%</div></div></div>
+<div id="hud">
+ <div class="topline"><span class="status-dot"></span><div><div class="location">Italia · Riviera Coast</div><div class="sub-location" id="areaName">Amalfi coastal road</div></div></div>
+ <canvas id="minimap" width="300" height="300"></canvas>
+ <div class="speed-panel"><div class="speedline"><span class="speed-value" id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="gear" id="gear">D · SPORT</div><div class="rpm-wrap"><div class="rpm-fill" id="rpm"></div></div></div>
+ <div class="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive &nbsp; <kbd>SPACE</kbd> Handbrake &nbsp; <kbd>C</kbd> Camera &nbsp; <kbd>ESC</kbd> Menu</div>
+</div>
+<div id="overlay">
+ <div class="menu-shell" id="mainMenu">
+  <div><div class="eyebrow">A free-roam driving experience</div><div class="brand">RIVIERA<br><em>DRIVE.</em></div><p class="intro">Sun-warmed asphalt, cliffside villages and the long blue edge of the Mediterranean. Take the wheel and explore an original Italian coast road, built for the joy of the drive.</p></div>
+  <div class="menu-card"><div class="card-label">Select your experience</div><button class="primary" id="playBtn">Start driving&nbsp; ↗</button><button class="secondary" id="settingsBtn">Graphics & settings</button><div class="menu-meta"><span>Free roam · Solo</span><span>Build 01.0</span></div><div class="controls"><div class="control-item"><span class="keycap">W</span><span>Accelerate</span></div><div class="control-item"><span class="keycap">S</span><span>Brake / reverse</span></div><div class="control-item"><span class="keycap">A D</span><span>Steer</span></div><div class="control-item"><span class="keycap">SPACE</span><span>Handbrake</span></div></div></div>
+ </div>
+ <div class="menu-card" id="pauseMenu" style="display:none;width:min(420px,100%)"><div class="eyebrow">Riviera Drive · Paused</div><div class="panel-title">Take a breather.</div><button class="primary" id="resumeBtn">Resume drive</button><button class="secondary" id="restartBtn">Reset vehicle</button><button class="secondary" id="pauseSettingsBtn">Graphics & settings</button><button class="secondary" id="mainMenuBtn">Main menu</button></div>
+ <div class="menu-card" id="settingsPanel" style="display:none"><div class="eyebrow">Display preferences</div><div class="panel-title">Graphics & settings</div><div class="setting-row"><span>Render quality</span><button id="qualityBtn">High</button></div><div class="setting-row"><span>Ambient occlusion</span><button id="aoBtn">Enabled</button></div><div class="setting-row"><span>Camera view</span><button id="cameraBtn">Chase</button></div><button class="secondary" id="backSettingsBtn">Back</button></div>
+</div>
+<div class="footer"><span>Riviera Drive · Italia</span><span>Explore at your own pace</span></div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const $ = id => document.getElementById(id);
+const setLoad = (p, label) => { $('loadBar').style.width = p + '%'; $('loadNote').textContent = label + ' · ' + p + '%'; };
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb7c0);
+scene.fog = new THREE.FogExp2(0x9bb7c0, 0.00072);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1800);
+camera.position.set(0, 8, 17);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+$('game').appendChild(renderer.domElement);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const ssao = new SSAOPass(scene, camera, innerWidth, innerHeight);
+ssao.kernelRadius = 12;
+ssao.minDistance = 0.001;
+ssao.maxDistance = 0.14;
+composer.addPass(ssao);
+composer.addPass(new OutputPass());
+let aoEnabled = true, quality = 'High', composerReady = true;
+
+scene.add(new THREE.HemisphereLight(0xdce9ed, 0x64704f, 1.55));
+const sun = new THREE.DirectionalLight(0xffe6bd, 3.2);
+sun.position.set(-180, 260, 100);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -260; sun.shadow.camera.right = 260;
+sun.shadow.camera.top = 260; sun.shadow.camera.bottom = -260;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 650;
+sun.shadow.bias = -0.00015;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xabc8e2, 0.65);
+fill.position.set(100, 80, -220); scene.add(fill);
+
+function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const rand = seeded(73421);
+function noiseTexture(base, opts = {}) {
+ const size = opts.size || 512, canvas = document.createElement('canvas');
+ canvas.width = canvas.height = size;
+ const ctx = canvas.getContext('2d');
+ ctx.fillStyle = base; ctx.fillRect(0, 0, size, size);
+ const count = opts.count || 17000;
+ for (let i = 0; i < count; i++) {
+  const x = rand() * size, y = rand() * size, r = .3 + rand() * (opts.maxSize || 2.8);
+  const a = .025 + rand() * .12;
+  ctx.fillStyle = rand() > .5 ? 'rgba(255,255,255,' + a + ')' : 'rgba(0,0,0,' + a + ')';
+  ctx.fillRect(x, y, r, r);
+ }
+ if (opts.streaks) for (let i = 0; i < 350; i++) {
+  ctx.strokeStyle = 'rgba(255,255,255,' + (rand() * .06) + ')';
+  ctx.lineWidth = .4 + rand() * 1.5; ctx.beginPath();
+  const x = rand() * size, y = rand() * size;
+  ctx.moveTo(x, y); ctx.lineTo(x + (rand() - .5) * 55, y + rand() * 4); ctx.stroke();
+ }
+ const tex = new THREE.CanvasTexture(canvas);
+ tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+ tex.colorSpace = THREE.SRGBColorSpace;
+ tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+ return tex;
+}
+function bumpTexture() {
+ const c = document.createElement('canvas'); c.width = c.height = 256;
+ const x = c.getContext('2d'), im = x.createImageData(256,256);
+ for (let i=0;i<im.data.length;i+=4) { const n = Math.floor(105 + rand()*100); im.data[i]=n; im.data[i+1]=n; im.data[i+2]=n; im.data[i+3]=255; }
+ x.putImageData(im,0,0); const t = new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
+}
+const grassTex = noiseTexture('#687d52', {count:24000,maxSize:3});
+grassTex.repeat.set(28,28);
+const asphaltTex = noiseTexture('#34383a', {count:33000,maxSize:2,streaks:true});
+asphaltTex.repeat.set(2,95);
+const plasterTex = noiseTexture('#c9b99a', {count:17000,maxSize:3});
+plasterTex.repeat.set(2,2);
+const roofTex = noiseTexture('#9a4830', {count:24000,maxSize:3});
+roofTex.repeat.set(3,3);
+const stoneTex = noiseTexture('#77766a', {count:20000,maxSize:4});
+stoneTex.repeat.set(3,3);
+const waterTex = noiseTexture('#356d7d', {count:13000,maxSize:3,streaks:true});
+waterTex.repeat.set(8,16);
+const asphalt = new THREE.MeshStandardMaterial({map:asphaltTex, bumpMap:bumpTexture(), bumpScale:.08, roughness:.94});
+const grass = new THREE.MeshStandardMaterial({map:grassTex, bumpMap:bumpTexture(), bumpScale:.12, roughness:1});
+const plaster = new THREE.MeshStandardMaterial({map:plasterTex, bumpMap:bumpTexture(), bumpScale:.045, roughness:.92});
+const roofMat = new THREE.MeshStandardMaterial({map:roofTex, bumpMap:bumpTexture(), bumpScale:.07, roughness:.83});
+const stone = new THREE.MeshStandardMaterial({map:stoneTex, bumpMap:bumpTexture(), bumpScale:.09, roughness:1});
+const waterMat = new THREE.MeshStandardMaterial({map:waterTex, color:0x9abdc5, roughness:.32, metalness:.08});
+
+const roadPoints = [
+ new THREE.Vector3(0,1.2,100), new THREE.Vector3(-3,1.4,35), new THREE.Vector3(18,2,-45),
+ new THREE.Vector3(65,4,-112), new THREE.Vector3(110,8,-190), new THREE.Vector3(92,11,-260),
+ new THREE.Vector3(28,8,-330), new THREE.Vector3(-48,6,-400), new THREE.Vector3(-105,9,-480),
+ new THREE.Vector3(-118,13,-555), new THREE.Vector3(-68,14,-625), new THREE.Vector3(12,11,-690),
+ new THREE.Vector3(95,8,-760), new THREE.Vector3(130,7,-830)
+];
+const roadCurve = new THREE.CatmullRomCurve3(roadPoints, false, 'catmullrom', .35);
+const roadLength = roadCurve.getLength();
+const roadSamples = [];
+const sampleCount = 900;
+for (let i=0;i<=sampleCount;i++) roadSamples.push(roadCurve.getPointAt(i/sampleCount));
+function nearestRoad(x,z) {
+ let best=1e9, bestI=0;
+ for(let i=0;i<roadSamples.length;i+=2) {
+  const p=roadSamples[i], d=(p.x-x)*(p.x-x)+(p.z-z)*(p.z-z);
+  if(d<best){best=d;bestI=i;}
+ }
+ return {point:roadSamples[bestI],distance:Math.sqrt(best),index:bestI,t:bestI/sampleCount};
+}
+function ribbon(points, width, material, yOffset=0, segments=800) {
+ const positions=[], uvs=[], indices=[];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments, p=roadCurve.getPointAt(t), tan=roadCurve.getTangentAt(t);
+  const side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  for(const sign of [-1,1]){
+   positions.push(p.x+side.x*width*.5*sign,p.y+yOffset,p.z+side.z*width*.5*sign);
+   uvs.push(sign*.5+.5,t*120);
+  }
+  if(i<segments){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
+}
+
+setLoad(8,'Carving the coastal route');
+// broad, gently rolling landform
+function terrainHeight(x,z) {
+ const hills =
+  10*Math.exp(-(((x+190)/170)**2+((z+250)/260)**2))+
+  13*Math.exp(-(((x-245)/190)**2+((z+590)/210)**2))+
+  7*Math.exp(-(((x+300)/180)**2+((z-80)/230)**2));
+ const waves=1.5*Math.sin(x*.012+z*.004)+1.1*Math.cos(z*.009-x*.006);
+ return -3.4+hills+waves;
+}
+const terrainGeo=new THREE.PlaneGeometry(1500,1700,170,190);
+terrainGeo.rotateX(-Math.PI/2);
+const pos=terrainGeo.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i)-30,z=pos.getZ(i)-(-350);pos.setY(i,terrainHeight(x,z));}
+terrainGeo.computeVertexNormals();
+const land=new THREE.Mesh(terrainGeo,grass);land.position.set(30,0,-350);land.receiveShadow=true;land.castShadow=false;scene.add(land);
+// Mediterranean, with a pale rocky shoreline
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1100,1900),waterMat);
+sea.rotation.x=-Math.PI/2;sea.position.set(-850,-7,-350);scene.add(sea);
+const shoreMat=new THREE.MeshStandardMaterial({color:0xbda77f,roughness:1});
+const shore=new THREE.Mesh(new THREE.BoxGeometry(15,1,1700),shoreMat);
+shore.position.set(-295,-2.8,-350);scene.add(shore);
+// distant hills and rocky ridges
+for(let i=0;i<18;i++){
+ const x=-330+rand()*750,z=-920+rand()*1150;
+ const r=80+rand()*125;
+ const h=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({color:rand()>.5?0x71836b:0x8a927c,roughness:1}));
+ h.position.set(x,-15+r*.15,z);h.scale.set(r*.95,r*.45,r*1.3);h.receiveShadow=true;h.castShadow=true;scene.add(h);
+}
+setLoad(25,'Texturing asphalt and stone');
+ribbon(roadSamples,13,asphalt,.22,900);
+const edgeMat=new THREE.MeshStandardMaterial({color:0xe5dfcf,roughness:.82});
+function makeRoadStripe(offset,width,color,y){
+ const mat=new THREE.MeshStandardMaterial({color,roughness:.8});
+ const geo=new THREE.BufferGeometry(), vertices=[],uv=[],idx=[];
+ for(let i=0;i<=900;i++){
+  const t=i/900,p=roadCurve.getPointAt(t),tan=roadCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  for(const s of [-1,1]){vertices.push(p.x+side.x*(offset+s*width/2),p.y+y,p.z+side.z*(offset+s*width/2));uv.push(s,t);}
+  if(i<900){let a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+ }
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;scene.add(m);
+}
+makeRoadStripe(-6.05,.16,0xe7e1d3,.245);makeRoadStripe(6.05,.16,0xe7e1d3,.245);
+// broken centre line
+const lineMat=new THREE.MeshStandardMaterial({color:0xe1d5b6,roughness:.8});
+for(let d=8;d<roadLength;d+=22){
+ const t=d/roadLength,p=roadCurve.getPointAt(t),tan=roadCurve.getTangentAt(t),yaw=Math.atan2(tan.x,-tan.z);
+ const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.025,7),lineMat);
+ line.position.set(p.x,p.y+.255,p.z);line.rotation.y=yaw;scene.add(line);
+}
+// outside safety rails on exposed bends
+const railMat=new THREE.MeshStandardMaterial({color:0x858f91,metalness:.72,roughness:.34});
+for(const range of [[.16,.33],[.48,.65],[.77,.91]]){
+ for(const sideSign of [-1,1]){
+  const railPts=[];
+  for(let i=0;i<=90;i++){
+   const t=range[0]+(range[1]-range[0])*i/90,p=roadCurve.getPointAt(t),tan=roadCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+   railPts.push(new THREE.Vector3(p.x+side.x*sideSign*7.2,p.y+1.05,p.z+side.z*sideSign*7.2));
+   if(i%5===0){const post=new THREE.Mesh(new THREE.BoxGeometry(.15,1.25,.18),railMat);post.position.copy(railPts[railPts.length-1]);post.position.y-=.5;post.castShadow=true;scene.add(post);}
+  }
+  const curve=new THREE.CatmullRomCurve3(railPts);
+  const rail=new THREE.Mesh(new THREE.TubeGeometry(curve,160,.11,7,false),railMat);rail.castShadow=true;scene.add(rail);
+ }
+}
+
+setLoad(42,'Building the seaside village');
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function box(parent,material,x,y,z,sx,sy,sz,cast=true){
+ const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;
+}
+function house(x,z,w,d,h,rotation=0,tone=0xcab99a){
+ const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);g.rotation.y=rotation;scene.add(g);
+ const wallMat=new THREE.MeshStandardMaterial({map:plasterTex,color:tone,roughness:.9});
+ box(g,wallMat,0,h/2,0,w,h,d);
+ // pitched terracotta roof, custom ridge profile
+ const v=[
+ -w*.62,h, -d*.6,  w*.62,h,-d*.6, 0,h+h*.48,-d*.6,
+ -w*.62,h,d*.6,   w*.62,h,d*.6, 0,h+h*.48,d*.6
+ ];
+ const idx=[0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4];
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));rg.setIndex(idx);rg.computeVertexNormals();
+ const roof=new THREE.Mesh(rg,roofMat);roof.castShadow=true;roof.receiveShadow=true;g.add(roof);
+ const doorMat=new THREE.MeshStandardMaterial({color:0x554536,roughness:.8});
+ box(g,doorMat,0,.85,d/2+.012,.8,1.7,.06,false);
+ const glass=new THREE.MeshStandardMaterial({color:0x42616a,metalness:.15,roughness:.24});
+ for(const wx of [-w*.28,w*.28]){box(g,glass,wx,h*.62,d/2+.02,.68,.78,.05,false);box(g,doorMat,wx,h*.62,d/2+.055,.06,.86,.025,false);}
+ // shutters
+ const shutter=new THREE.MeshStandardMaterial({color:0x557268,roughness:.84});
+ for(const wx of [-w*.28,w*.28]) for(const s of [-1,1]) box(g,shutter,wx+s*.43,h*.62,d/2+.05,.16,.9,.09,false);
+ return g;
+}
+house(-25,68,13,11,8,-.12,0xd0bea1);
+house(27,57,15,12,9,.12,0xd8c6a9);
+house(-42,30,11,10,7,.28,0xc3b28e);
+house(46,27,12,10,8,-.2,0xd0bda0);
+house(-32,-2,10,9,7,-.15,0xd2c3a9);
+house(33,-18,13,10,8,.28,0xcab99c);
+house(63,5,9,10,7,-.35,0xd7c9b1);
+house(-68,92,14,12,9,.25,0xc4b49b);
+// roadside retaining walls
+for(let side of [-1,1]){
+ for(let i=0;i<22;i++){
+  const t=.015+i*.004,p=roadCurve.getPointAt(t),tan=roadCurve.getTangentAt(t),v=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+  const m=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.3,1),stone);m.position.set(p.x+v.x*side*10,p.y-.1,p.z+v.z*side*10);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ }
+}
+// cypress trees and Mediterranean pines
+function tree(x,z,scale=1,pine=false){
+ const y=terrainHeight(x,z),g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.25,3,7),new THREE.MeshStandardMaterial({color:0x65503a,roughness:1}));trunk.position.y=1.5;trunk.castShadow=true;g.add(trunk);
+ if(pine){
+  for(let i=0;i<4;i++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.55-i*.22,2.1,8),new THREE.MeshStandardMaterial({color:i%2?0x385b43:0x42674b,roughness:1}));crown.position.y=3+i*.82;crown.castShadow=true;g.add(crown);}
+ }else{
+  const c=new THREE.Mesh(new THREE.SphereGeometry(1.45,9,8),new THREE.MeshStandardMaterial({color:rand()>.5?0x55744b:0x66834f,roughness:1}));c.position.y=3.25;c.scale.set(1.15,.85,1);c.castShadow=true;g.add(c);
+ }
+}
+for(let i=0;i<175;i++){
+ const x=-260+rand()*590,z=-900+rand()*1150;
+ if(nearestRoad(x,z).distance>19) tree(x,z,.7+rand()*.95,rand()>.58);
+}
+for(let i=0;i<24;i++){const x=-90+rand()*180,z=25+rand()*110;if(nearestRoad(x,z).distance>10)tree(x,z,.8+rand()*.6,true);}
+// rocks scattered on the hillside
+for(let i=0;i<85;i++){
+ const x=-280+rand()*620,z=-900+rand()*1100;
+ if(nearestRoad(x,z).distance<17)continue;
+ const r=1+rand()*4,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),stone);
+ rock.position.set(x,terrainHeight(x,z)+r*.45,z);rock.scale.set(1.4,.65,1);rock.rotation.set(rand(),rand()*3,rand());rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
+}
+// street lamps near the village
+for(let i=0;i<9;i++){
+ const t=.015+i*.009,p=roadCurve.getPointAt(t),tan=roadCurve.getTangentAt(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+ const x=p.x+side.x*9.5,z=p.z+side.z*9.5,y=p.y;
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,8),railMat);pole.position.set(x,y+2.5,z);pole.castShadow=true;scene.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.4,.08,.08),railMat);arm.position.set(x+.55,y+4.8,z);scene.add(arm);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),new THREE.MeshStandardMaterial({color:0xffe2a8,emissive:0xffc56b,emissiveIntensity:.7}));lamp.position.set(x+1.12,y+4.7,z);scene.add(lamp);
+}
+
+setLoad(68,'Preparing your car');
+const car=new THREE.Group();scene.add(car);
+const paint=new THREE.MeshStandardMaterial({color:0xb52f25,metalness:.72,roughness:.25});
+const darkPaint=new THREE.MeshStandardMaterial({color:0x191f22,metalness:.42,roughness:.36});
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x152a32,metalness:.25,roughness:.12,clearcoat:1,clearcoatRoughness:.08});
+const rubber=new THREE.MeshStandardMaterial({color:0x111315,roughness:.94});
+const rimMat=new THREE.MeshStandardMaterial({color:0xb7bdbe,metalness:.86,roughness:.22});
+const lampMat=new THREE.MeshStandardMaterial({color:0xffedcc,emissive:0xffdca2,emissiveIntensity:1.4,roughness:.2});
+const tailMat=new THREE.MeshStandardMaterial({color:0x8c1d16,emissive:0x65140f,emissiveIntensity:.55});
+box(car,paint,0,.78,0,2.05,.62,4.35);
+box(car,paint,0,1.12,-.35,1.92,.38,2.6);
+box(car,paint,0,1.08,1.48,2.02,.35,1.3);
+box(car,darkPaint,0,1.39,-.18,1.63,.88,1.9);
+box(car,glassMat,0,1.44,-.18,1.52,.68,1.78);
+box(car,paint,0,1.88,-.18,1.72,.13,1.95);
+box(car,darkPaint,0,.52,-2.12,1.88,.18,.2);
+for(const x of [-.78,.78]){
+ box(car,darkPaint,x,.72,-2.16,.36,.25,.16);
+}
+for(const x of [-.88,.88]){
+ for(const z of [-1.35,1.42]){
+  const wheel=new THREE.Group();wheel.position.set(x,.48,z);car.add(wheel);
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.32,24),rubber);tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.335,12),rimMat);rim.rotation.z=Math.PI/2;wheel.add(rim);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.35,12),darkPaint);hub.rotation.z=Math.PI/2;wheel.add(hub);
+  const spokes=new THREE.Group();wheel.add(spokes);
+  for(let k=0;k<5;k++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.055,.54,.055),rimMat);sp.position.y=0;sp.rotation.z=k*Math.PI/5;spokes.add(sp);}
+  wheel.userData={wheel:tire,spokes,front:z<0};car.userData.wheels=car.userData.wheels||[];car.userData.wheels.push(wheel);
+ }
+}
+for(const x of [-.73,.73]){
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.44,.16,.06),lampMat);head.position.set(x,.97,-2.19);car.add(head);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(.48,.14,.06),tailMat);tail.position.set(x,.92,2.19);car.add(tail);
+}
+const frontGrille=new THREE.Mesh(new THREE.BoxGeometry(.7,.19,.04),darkPaint);frontGrille.position.set(0,.72,-2.2);car.add(frontGrille);
+const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.035),new THREE.MeshStandardMaterial({color:0xe9e5d7,roughness:.6}));plate.position.set(0,.51,-2.22);car.add(plate);
+const mirrorMat=new THREE.MeshStandardMaterial({color:0x181d20,metalness:.5,roughness:.3});
+for(const x of [-1.02,1.02]){const m=new THREE.Mesh(new THREE.BoxGeometry(.24,.18,.34),mirrorMat);m.position.set(x,1.27,-.55);car.add(m);}
+const startPoint=roadCurve.getPointAt(.025),startTangent=roadCurve.getTangentAt(.025);
+let yaw=Math.atan2(startTangent.x,-startTangent.z);
+car.position.set(startPoint.x,startPoint.y+.1,startPoint.z);car.rotation.y=yaw;
+car.castShadow=true;
+let carSpeed=0,steer=0,throttle=0,braking=0,handbrake=false,cameraMode=0;
+const keys={};
+const cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3();
+const clock=new THREE.Clock();
+let mode='menu',lastToast=0;
+function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(lastToast);lastToast=setTimeout(()=>$('toast').classList.remove('show'),1900);}
+function setMode(next){
+ mode=next;
+ $('overlay').classList.toggle('hidden',next==='drive');
+ $('hud').classList.toggle('visible',next==='drive');
+ $('mainMenu').style.display=next==='menu'?'grid':'none';
+ $('pauseMenu').style.display=next==='pause'?'block':'none';
+ $('settingsPanel').style.display=next==='settings'?'block':'none';
+}
+function resetCar(){
+ const p=roadCurve.getPointAt(.025),t=roadCurve.getTangentAt(.025);
+ car.position.set(p.x,p.y+.1,p.z);yaw=Math.atan2(t.x,-t.z);car.rotation.y=yaw;carSpeed=0;steer=0;
+ toast('Vehicle reset · Spawn point');
+}
+function currentCamera(){
+ const p=car.position,behind=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const distance=cameraMode===0?10:17,height=cameraMode===0?4.4:7.2;
+ cameraDesired.set(p.x+behind.x*distance,p.y+height,p.z+behind.z*distance);
+ camera.position.lerp(cameraDesired,.085);
+ cameraTarget.set(p.x,p.y+1.05,p.z);
+ camera.lookAt(cameraTarget);
+}
+function updateCar(dt){
+ const forward=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown,left=keys.KeyA||keys.ArrowLeft,right=keys.KeyD||keys.ArrowRight;
+ throttle=forward?1:0;braking=back?1:0;handbrake=!!keys.Space;
+ const accel=forward?20:0;
+ if(forward)carSpeed+=accel*dt;
+ if(back){if(carSpeed>1)carSpeed-=31*dt;else carSpeed-=11*dt;}
+ if(!forward&&!back)carSpeed*=Math.pow(.986,dt*60);
+ if(handbrake)carSpeed*=Math.pow(.93,dt*60);
+ carSpeed=THREE.MathUtils.clamp(carSpeed,-13,62);
+ const steerInput=(right?1:0)-(left?1:0);
+ steer=THREE.MathUtils.damp(steer,steerInput,7,dt);
+ const speedFactor=Math.min(Math.abs(carSpeed)/14,1);
+ yaw+=steer*speedFactor*(carSpeed>=0?1:-1)*1.12*dt*(handbrake?1.45:1);
+ car.rotation.y=yaw;
+ const dx=Math.sin(yaw)*carSpeed*dt,dz=-Math.cos(yaw)*carSpeed*dt;
+ car.position.x+=dx;car.position.z+=dz;
+ const near=nearestRoad(car.position.x,car.position.z);
+ const targetY=near.distance<7.5?near.point.y+.11:terrainHeight(car.position.x,car.position.z)+.48;
+ car.position.y=THREE.MathUtils.damp(car.position.y,targetY,12,dt);
+ if(near.distance>8)carSpeed*=Math.pow(.986,dt*60);
+ if(near.distance>23)carSpeed*=Math.pow(.94,dt*60);
+ for(const w of car.userData.wheels||[]){
+  w.userData.wheel.rotation.x-=carSpeed*dt/.49;
+  if(w.userData.front)w.rotation.y=steer*.48;
+ }
+ const kmh=Math.round(Math.abs(carSpeed)*3.6);
+ $('speed').textContent=String(kmh).padStart(3,'0');
+ $('gear').textContent=(carSpeed<-.5?'R':carSpeed<.5?'N':'D')+' · '+(handbrake?'HANDBRAKE':'SPORT');
+ $('rpm').style.width=Math.min(100,Math.abs(carSpeed)/62*100)+'%';
+ $('areaName').textContent=near.t<.13?'Marina Piccola':near.t<.34?'Costa degli Ulivi':near.t<.58?'Passo di Ravello':near.t<.8?'Belvedere Coast':'Capo Sereno';
+}
+function drawMap(){
+ const c=$('minimap'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(w/2,h/2);
+ ctx.strokeStyle='rgba(220,224,210,.16)';ctx.lineWidth=1;
+ for(let r=38;r<145;r+=38){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();}
+ ctx.rotate(-yaw);
+ const scale=.19;
+ ctx.beginPath();
+ for(let i=0;i<roadSamples.length;i+=3){const p=roadSamples[i],x=(p.x-car.position.x)*scale,y=(p.z-car.position.z)*scale;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+ ctx.strokeStyle='rgba(238,222,188,.88)';ctx.lineWidth=5;ctx.lineCap='round';ctx.stroke();
+ ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fillStyle='#e3b66e';ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(-6,-5);ctx.lineTo(6,-5);ctx.closePath();ctx.fillStyle='#fff4d9';ctx.fill();
+ ctx.restore();
+}
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04);
+ if(mode==='drive'){updateCar(dt);currentCamera();drawMap();}
+ else {currentCamera();}
+ if(composerReady){
+  try{composer.render();}catch(e){renderer.render(scene,camera);composerReady=false;}
+ }else renderer.render(scene,camera);
+}
+function onResize(){
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
+ composer.setSize(innerWidth,innerHeight);ssao.setSize(innerWidth,innerHeight);
+}
+addEventListener('resize',onResize);
+addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+ if(e.code==='Escape'){if(mode==='drive')setMode('pause');else if(mode==='pause')setMode('drive');else if(mode==='settings')setMode('pause');}
+ if(e.code==='KeyC'&&mode==='drive'){cameraMode=1-cameraMode;$('cameraBtn').textContent=cameraMode?'Far':'Chase';toast(cameraMode?'Wide camera':'Chase camera');}
+ if(e.code==='KeyR'&&mode==='drive')resetCar();
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+$('playBtn').onclick=()=>{resetCar();setMode('drive');toast('Enjoy the coast · Drive safe');};
+$('resumeBtn').onclick=()=>setMode('drive');
+$('restartBtn').onclick=()=>{resetCar();setMode('drive');};
+$('mainMenuBtn').onclick=()=>setMode('menu');
+$('settingsBtn').onclick=()=>setMode('settings');
+$('pauseSettingsBtn').onclick=()=>setMode('settings');
+$('backSettingsBtn').onclick=()=>setMode('pause');
+$('qualityBtn').onclick=()=>{
+ quality=quality==='High'?'Performance':'High';
+ renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='High'?1.7:1));
+ ssao.kernelRadius=quality==='High'?12:7;
+ $('qualityBtn').textContent=quality;
+ toast('Graphics · '+quality);
+};
+$('aoBtn').onclick=()=>{
+ aoEnabled=!aoEnabled;ssao.enabled=aoEnabled;$('aoBtn').textContent=aoEnabled?'Enabled':'Disabled';
+ toast('Ambient occlusion · '+(aoEnabled?'On':'Off'));
+};
+$('cameraBtn').onclick=()=>{cameraMode=1-cameraMode;$('cameraBtn').textContent=cameraMode?'Far':'Chase';toast(cameraMode?'Wide camera':'Chase camera');};
+
+currentCamera();drawMap();animate();
+setLoad(100,'Ready to explore');
+setTimeout(()=>$('loading').classList.add('done'),450);
+</script>
+</body>
+</html>
