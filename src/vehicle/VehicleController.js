@@ -25,7 +25,8 @@ export class VehicleController {
   reset() {
     const point = this.world.spawnPoint;
     const tangent = this.world.spawnTangent;
-    this.vehicle.group.position.set(point.x, point.y + 0.025, point.z);
+    // Road geometry is raised 0.22 m above the spline centre line.
+    this.vehicle.group.position.set(point.x, point.y + 0.195, point.z);
     this.yaw = Math.atan2(tangent.x, -tangent.z);
     this.vehicle.group.rotation.set(0, this.yaw, 0);
     this.velocity.set(0, 0, 0);
@@ -108,13 +109,14 @@ export class VehicleController {
     const position = this.vehicle.group.position;
     const finalNearest = this.world.road.nearest(position.x, position.z);
     const groundedHeight = finalNearest.distance < 6.5
-      ? finalNearest.point.y
+      ? finalNearest.point.y + 0.22
       : this.world.heightAt(position.x, position.z);
-    const verticalAcceleration = (groundedHeight - position.y - this.suspensionOffset) * 36 - this.suspensionVelocity * 10;
+    const targetBodyHeight = groundedHeight - 0.025;
+    const verticalAcceleration = (targetBodyHeight - position.y) * 36 - this.suspensionVelocity * 10;
     this.suspensionVelocity += verticalAcceleration * dt;
     this.suspensionOffset += this.suspensionVelocity * dt;
     this.suspensionOffset = clamp(this.suspensionOffset, -0.18, 0.18);
-    position.y = groundedHeight + this.suspensionOffset;
+    position.y = targetBodyHeight + this.suspensionOffset;
 
     const acceleration = (this.velocity.length() - velocityLength) / Math.max(dt, 0.001);
     this.pitch = damp(this.pitch, clamp(-acceleration * 0.006, -0.08, 0.08), 5, dt);
