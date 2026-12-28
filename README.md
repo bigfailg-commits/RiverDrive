@@ -2,11 +2,17 @@
 
 An original browser-based 3D driving game set on a procedurally generated Italian-coast-inspired route. Built with Three.js, Vite, and native JavaScript modules.
 
+## Play online
+
+https://bigfailg-commits.github.io/RiverDrive/
+
+The source-branch GitHub Pages site serves the modular app directly with relative paths and an import map. The CI workflow separately verifies that the Vite production build succeeds.
+
 ## Project structure
 
-- index.html — minimal Vite entry point
+- index.html — minimal entry point and import map
 - package.json — dependencies and development scripts
-- vite.config.js — Vite build settings and GitHub Pages base path
+- vite.config.js — Vite build configuration
 - public/ — static files such as future map, sound, and image assets
 - src/main.js — application bootstrap
 - src/core/ — game lifecycle, renderer, post-processing, and keyboard input
@@ -19,11 +25,11 @@ An original browser-based 3D driving game set on a procedurally generated Italia
 
 Requires Node.js 20 or newer.
 
-1. Run npm install.
-2. Run npm run dev.
+1. Run `npm install`.
+2. Run `npm run dev`.
 3. Open the local URL printed by Vite.
 
-Create a production build with npm run build and inspect it with npm run preview.
+Create a production build with `npm run build` and inspect it with `npm run preview`.
 
 ## Controls
 
@@ -37,14 +43,6 @@ Create a production build with npm run build and inspect it with npm run preview
 | C | Change camera distance |
 | R | Reset vehicle at the starting point |
 | Esc | Pause / resume |
-
-## GitHub Pages
-
-In the repository, open Settings → Pages and set Build and deployment → Source to GitHub Actions. The workflow installs dependencies, builds the Vite production bundle, and deploys the dist directory on pushes to main.
-
-The project is configured for:
-
-https://bigfailg-commits.github.io/bigfail/
 
 ## Current features
 
