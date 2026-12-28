@@ -1,4 +1,3 @@
-import "./styles/main.css";
 import { Game } from "./core/Game.js";
 import { Menu } from "./ui/Menu.js";
 
@@ -23,6 +22,5 @@ const menu = new Menu(uiElement, {
 game.setUI(menu);
 game.run();
 
-if (import.meta.env.DEV) {
-  window.rivieraDrive = game;
-}
+// Expose the game instance for browser-console debugging.
+window.rivieraDrive = game;
