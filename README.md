@@ -2,13 +2,15 @@
 
 An original, browser-based 3D coastal driving game. It takes inspiration from the scenery and atmosphere of the Italian Riviera, with a procedurally-built landscape and original in-game geometry.
 
-## Play
+## Play online
 
-After GitHub Pages is enabled for this repository, open:
+1. Open this repository's **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. The included workflow will validate the game and deploy it whenever a commit is pushed to `main`.
+
+Once the first deployment succeeds, play at:
 
 **https://bigfailg-commits.github.io/bigfail/**
-
-The included GitHub Actions workflow deploys the repository to GitHub Pages whenever a commit is pushed to `main`.
 
 ## Controls
 
