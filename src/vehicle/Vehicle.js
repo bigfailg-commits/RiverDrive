@@ -2,10 +2,10 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 function roundedBox(parent, material, position, size, radius = 0.07) {
-  const mesh = new THREE.Mesh(
-    new RoundedBoxGeometry(size[0], size[1], size[2], 4, radius),
-    material
-  );
+  const geometry = new RoundedBoxGeometry(size[0], size[1], size[2], 4, radius);
+  const uv = geometry.getAttribute("uv");
+  if (uv) geometry.setAttribute("uv2", uv);
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(position[0], position[1], position[2]);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -45,7 +45,8 @@ function makeMaterial(color, roughness, metalness = 0) {
 }
 
 export class Vehicle {
-  constructor(scene) {
+  constructor(scene, surfaceMaterials = {}) {
+    this.surfaceMaterials = surfaceMaterials;
     this.group = new THREE.Group();
     this.group.name = "Riviera GT vehicle";
     this.wheels = [];
@@ -58,17 +59,26 @@ export class Vehicle {
   }
 
   createModel() {
+    const paintMaps = this.surfaceMaterials.vehiclePaint;
     const paint = new THREE.MeshPhysicalMaterial({
       color: 0x9e2019,
+      map: paintMaps?.map,
+      normalMap: paintMaps?.normalMap,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughnessMap: paintMaps?.roughnessMap,
+      aoMap: paintMaps?.aoMap,
+      aoMapIntensity: 0.65,
+      bumpMap: paintMaps?.bumpMap,
+      bumpScale: 0.008,
       metalness: 0.78,
       roughness: 0.22,
       clearcoat: 1,
       clearcoatRoughness: 0.12
     });
     const darkPaint = makeMaterial(0x171d20, 0.34, 0.58);
-    const carbon = makeMaterial(0x101416, 0.46, 0.35);
-    const rubber = makeMaterial(0x17191a, 0.91);
-    const tireSide = makeMaterial(0x25292a, 0.84);
+    const carbon = this.surfaceMaterials.carbon?.clone() || makeMaterial(0x101416, 0.46, 0.35);
+    const rubber = this.surfaceMaterials.tire?.clone() || makeMaterial(0x17191a, 0.91);
+    const tireSide = this.surfaceMaterials.tire?.clone() || makeMaterial(0x25292a, 0.84);
     const chrome = makeMaterial(0xc5c9c7, 0.2, 0.92);
     const brushed = makeMaterial(0x717c80, 0.38, 0.82);
     const glass = new THREE.MeshPhysicalMaterial({
@@ -94,7 +104,7 @@ export class Vehicle {
       roughness: 0.24
     });
     const interior = makeMaterial(0x17191a, 0.88);
-    const leather = makeMaterial(0x292321, 0.78);
+    const leather = this.surfaceMaterials.leather?.clone() || makeMaterial(0x292321, 0.78);
     const stitch = makeMaterial(0xb78d63, 0.72);
     const display = new THREE.MeshStandardMaterial({
       color: 0x142a33,
@@ -236,13 +246,19 @@ export class Vehicle {
         const spinGroup = new THREE.Group();
         steerPivot.add(spinGroup);
 
-        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.435, 0.435, 0.31, 40, 1), rubber);
+        const tireGeometry = new THREE.CylinderGeometry(0.435, 0.435, 0.31, 40, 1);
+        const tireUV = tireGeometry.getAttribute("uv");
+        if (tireUV) tireGeometry.setAttribute("uv2", tireUV);
+        const tire = new THREE.Mesh(tireGeometry, rubber);
         tire.rotation.z = Math.PI / 2;
         tire.castShadow = true;
         tire.receiveShadow = true;
         spinGroup.add(tire);
 
-        const sidewall = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.07, 8, 36), tireSide);
+        const sidewallGeometry = new THREE.TorusGeometry(0.345, 0.07, 8, 36);
+        const sidewallUV = sidewallGeometry.getAttribute("uv");
+        if (sidewallUV) sidewallGeometry.setAttribute("uv2", sidewallUV);
+        const sidewall = new THREE.Mesh(sidewallGeometry, tireSide);
         sidewall.rotation.y = Math.PI / 2;
         sidewall.position.x = 0.16;
         spinGroup.add(sidewall);
