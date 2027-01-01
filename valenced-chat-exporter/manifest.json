@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "dev.bigfailg.chat-exporter",
+  "name": "Chat Exporter",
+  "description": "Export the currently open Discord channel or DM to JSON, HTML, or plain text.",
+  "author": "bigfailg-commits (https://github.com/bigfailg-commits)",
+  "version": "0.1.0",
+  "dependencies": {
+    "valenced.api": { "version": ">=1 <2" },
+    "discord": { "version": "*" }
+  },
+  "dist": {
+    "script": "index.js"
+  }
+}
